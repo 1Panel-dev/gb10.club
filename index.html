@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090b0b">
+  <title>GB10.club ｜ NVIDIA GB10 桌面 AI 超算选型与组网指南</title>
+  <meta name="description" content="了解 NVIDIA GB10 Grace Blackwell 超级芯片，比较 8 款桌面 AI 超级计算机，查看双机直连与四机 RDMA 集群的网络拓扑和大模型实测数据。">
+  <link rel="canonical" href="https://gb10.club/">
+  <meta property="og:title" content="GB10.club · 桌面 AI 超算指南">
+  <meta property="og:description" content="从 8 款 GB10 整机选型，到双机互联与四机集群。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://gb10.club/">
+  <meta property="og:image" content="https://gb10.club/assets/images/dgx-spark.webp">
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/space-grotesk.woff2">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3.5 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="wechat" viewBox="0 0 28 24">
+      <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 1C4.8 1 .5 4.6.5 9.1c0 2.6 1.5 5 4.1 6.6L3.4 19l3.8-2a13 13 0 0 0 3.4.3A7.2 7.2 0 0 1 10 14.5c0-4.3 4.1-7.8 9-7.8h.7C18.4 3.3 14.7 1 10.3 1Zm-3.2 7a1.3 1.3 0 1 1 0-2.6A1.3 1.3 0 0 1 7.1 8Zm6.7 0a1.3 1.3 0 1 1 0-2.6A1.3 1.3 0 0 1 13.8 8Zm5.5-.1c-4.6 0-8.2 3-8.2 6.7s3.6 6.8 8.2 6.8c1.1 0 2.1-.2 3.1-.5l3.1 1.7-.9-2.9a6.5 6.5 0 0 0 2.9-5.1c0-3.7-3.7-6.7-8.2-6.7Zm-2.8 5.7a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2Zm5.6 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2Z"/>
+    </symbol>
+    <symbol id="network" viewBox="0 0 24 24">
+      <rect x="9" y="2" width="6" height="6" rx="1.2"/><rect x="2" y="16" width="6" height="6" rx="1.2"/><rect x="16" y="16" width="6" height="6" rx="1.2"/>
+      <path d="M12 8v4m-7 4v-4h14v4"/>
+    </symbol>
+    <symbol id="processor" viewBox="0 0 40 40">
+      <rect x="7" y="7" width="26" height="26" rx="4"/><rect x="13" y="13" width="14" height="14" rx="1.5"/>
+      <path d="M13 3v4m7-4v4m7-4v4M3 13h4m-4 7h4m-4 7h4m26-14h4m-4 7h4m-4 7h4M13 33v4m7-4v4m7-4v4"/>
+    </symbol>
+    <symbol id="memory" viewBox="0 0 40 40">
+      <path d="m20 3 18 9.5L20 22 2 12.5Z M2 20l18 9.5L38 20M2 27.5 20 37l18-9.5"/>
+    </symbol>
+    <symbol id="bandwidth" viewBox="0 0 40 40">
+      <path d="M6.1 31.4a17 17 0 1 1 27.8 0M20 8v4M9 13l3 3M5.8 23H10m20 0h4.2M22.4 22.4l8.8-10.6-13 8.3a3.2 3.2 0 1 0 4.2 2.3Z"/>
+      <path d="M14 32h12"/>
+    </symbol>
+    <symbol id="link" viewBox="0 0 40 40">
+      <path d="M3 3h13v13H3zM24 24h13v13H24zM23 9h8v8m-4-4 4 4 4-4M17 31H9v-8m-4 4 4-4 4 4"/>
+    </symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM3 14h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.6M3 12h.6M3 19h.6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  </svg>
+  <a class="skip" href="#main">跳至正文</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#home" aria-label="GB10.club 首页"><img src="./assets/mark.svg" width="36" height="38" alt="">GB10<span>.club</span></a>
+      <button class="menu" aria-label="展开导航" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
+      <nav id="nav" aria-label="主导航">
+        <a href="#home" aria-current="location">首页</a>
+        <a href="#specs">硬件参数</a>
+        <a href="#products">产品图鉴</a>
+        <a href="#dual">双机互联</a>
+        <a href="#cluster">四机集群</a>
+      </nav>
+      <button class="consult" data-contact aria-haspopup="dialog"><svg class="icon"><use href="#wechat"/></svg>微信咨询</button>
+    </div>
+  </header>
+  <main id="main">
+    <section id="home" aria-label="GB10 概览">
+      <div class="wrap hero">
+        <div class="hero-copy">
+          <p class="overline">NVIDIA Grace Blackwell</p>
+          <h1><span>GB10</span>桌面 AI 超级计算机</h1>
+          <p class="lead">了解 GB10 核心参数，对比 8 款主流桌面超算。<br class="wide">从双机互联到四机集群，探索本地 AI 部署方案。</p>
+          <div class="actions">
+            <a class="btn primary" href="#products">探索机型<svg class="icon"><use href="#arrow"/></svg></a>
+            <a class="btn secondary" href="#dual"><svg class="icon"><use href="#network"/></svg>组网方案</a>
+          </div>
+        </div>
+        <div class="showcase" role="group" aria-label="DGX Spark 组网示意">
+          <div class="stage" data-size="1">
+            <canvas id="circuit" aria-hidden="true"></canvas>
+            <div class="machines" aria-hidden="true">
+              <div class="spark"><img src="./assets/images/dgx-spark.webp" width="1674" height="941" fetchpriority="high" alt=""></div>
+            </div>
+          </div>
+          <div class="carousel">
+            <button class="round prev" aria-label="上一个组网示意"><svg class="icon"><use href="#arrow"/></svg></button>
+            <div class="caption">
+              <span id="scene-name" aria-live="polite">NVIDIA DGX Spark</span>
+              <div class="dots" aria-hidden="true"><i class="lit"></i><i></i><i></i></div>
+            </div>
+            <button class="round next" aria-label="下一个组网示意"><svg class="icon"><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="specs" aria-labelledby="spec-heading">
+      <div class="metrics">
+        <dl class="wrap">
+          <div><dt><svg class="stat-icon"><use href="#processor"/></svg>FP4 稀疏峰值算力</dt><dd>1 <span>PFLOP</span></dd></div>
+          <div><dt><svg class="stat-icon"><use href="#memory"/></svg>统一系统内存</dt><dd>128 <span>GB</span></dd></div>
+          <div><dt><svg class="stat-icon"><use href="#bandwidth"/></svg>内存带宽</dt><dd>273 <span>GB/s</span></dd></div>
+          <div><dt><svg class="stat-icon"><use href="#link"/></svg>ConnectX-7 互联速率</dt><dd>200 <span>Gb/s</span></dd></div>
+        </dl>
+      </div>
+      <div class="wrap chip-block section">
+        <div class="chip">
+          <div class="chip-board"><img src="./assets/images/gb10.png" alt="NVIDIA GB10 Grace Blackwell 超级芯片" width="820" height="510" loading="lazy"></div>
+        </div>
+        <div class="spec-copy">
+          <p class="overline">Specifications</p>
+          <h2 id="spec-heading">GB10 核心参数</h2>
+          <p class="desc">GB10 将 Grace CPU 与 Blackwell GPU 集成在一颗芯片中。两者共享统一内存，模型权重、上下文缓存和操作系统都会占用这部分空间。</p>
+          <dl class="specs">
+            <div><dt>CPU</dt><dd>20 核 Arm，10 × Cortex-X925 + 10 × Cortex-A725</dd></div>
+            <div><dt>GPU</dt><dd>6,144 个 CUDA 核心，第五代 Tensor Core</dd></div>
+            <div><dt>统一内存</dt><dd>128 GB LPDDR5X，256 位，273 GB/s</dd></div>
+            <div><dt>网络连接</dt><dd>ConnectX-7 最高 200 Gb/s，10 GbE，Wi-Fi 7</dd></div>
+            <div><dt>模型推理</dt><dd>在合适的量化和上下文配置下，单机最高可运行 2,000 亿参数模型</dd></div>
+          </dl>
+          <p class="note">以上规格以 128 GB 版 DGX Spark 为例。部分厂商另有 64 GB 配置。</p>
+          <a class="more" target="_blank" rel="noopener noreferrer" href="https://docs.nvidia.com/dgx/dgx-spark/hardware.html">NVIDIA 硬件手册<svg class="icon"><use href="#out"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="products" class="section bordered" aria-labelledby="gallery-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="overline">Product gallery</p>
+            <h2 id="gallery-heading">GB10 产品图鉴</h2>
+          </div>
+          <div class="switch" role="group" aria-label="切换产品视图">
+            <button aria-pressed="true" data-view="grid" aria-label="卡片视图" title="卡片视图"><svg class="icon"><use href="#grid"/></svg></button>
+            <button aria-pressed="false" data-view="list" aria-label="列表视图" title="列表视图"><svg class="icon"><use href="#list"/></svg></button>
+          </div>
+        </div>
+        <div class="products" data-view="grid">
+          <a class="product" target="_blank" rel="noopener noreferrer" href="https://www.nvidia.cn/products/workstations/dgx-spark/">
+            <span class="maker">NVIDIA</span><svg class="icon"><use href="#out"/></svg>
+            <div class="photo"><img class="nvidia-dgx-spark" src="./assets/devices/nvidia-dgx-spark.webp" alt="" width="680" height="420" loading="eager"></div>
+            <h3>DGX Spark</h3>
+            <p>预装 DGX OS，最高配备 4 TB 自加密 NVMe 固态硬盘。</p>
+          </a>
+          <a class="product" target="_blank" rel="noopener noreferrer" href="https://www.xfusion.com/cn/product/fusionxpark">
+            <span class="maker">xFusion 超聚变</span><svg class="icon"><use href="#out"/></svg>
+            <div class="photo"><img class="xfusion-fusionxpark" src="./assets/devices/xfusion-fusionxpark.webp" alt="" width="680" height="420" loading="eager"></div>
+            <h3>FusionXpark GB10</h3>
+            <p>提供 1、2、4 TB 存储选项，预装 FusionXplay 应用市场。</p>
+          </a>
+          <a class="product" target="_blank" rel="noopener noreferrer" href="https://www.dell.com/zh-cn/shop/workstation/spd/dellpromaxwithgb10fcm1253">
+            <span class="maker">Dell 戴尔</span><svg class="icon"><use href="#out"/></svg>
+            <div class="photo"><img class="dell-pro-max" src="./assets/devices/dell-pro-max.webp" alt="" width="680" height="420" loading="eager"></div>
+            <h3>Pro Max with GB10</h3>
+            <p>双 QSFP 端口支持主机直连。现名 Dell Pro Precision，型号 FCM1253。</p>
+          </a>
+          <a class="product" target="_blank" rel="noopener noreferrer" href="https://www.asus.com/displays-desktops/mini-pcs/ascent-series/asus-ascent-gx10/">
+            <span class="maker">ASUS 华硕</span><svg class="icon"><use href="#out"/></svg>
+            <div class="photo"><img class="asus-ascent-gx10" src="./assets/devices/asus-ascent-gx10.webp" alt="" width="680" height="420" loading="eager"></div>
+            <h3>Ascent GX10</h3>
+            <p>双风扇支持七档调速，配合五根热管为持续推理负载散热。</p>
+          </a>
+          <a class="product" target="_blank" rel="noopener noreferrer" href="https://psref.lenovo.com/product/ThinkStation_PGX">
+            <span class="maker">Lenovo 联想</span><svg class="icon"><use href="#out"/></svg>
+            <div class="photo"><img class="lenovo-thinkstation-pgx" src="./assets/devices/lenovo-thinkstation-pgx.webp" alt="" width="680" height="420" loading="eager"></div>
+            <h3>ThinkStation PGX</h3>
+            <p>机身约重 1.2 kg，底面仅 15 × 15 cm，便于在工位和实验室间携带。</p>
+          </a>
+          <a class="product" target="_blank" rel="noopener noreferrer" href="https://www.hp.com/us-en/workstations/zgx-nano-ai-station.html">
+            <span class="maker">HP 惠普</span><svg class="icon"><use href="#out"/></svg>
+            <div class="photo"><img class="hp-zgx-nano" src="./assets/devices/hp-zgx-nano.webp" alt="" width="680" height="420" loading="eager"></div>
+            <h3>ZGX Nano G1n AI Station</h3>
+            <p>搭配 HP Remote System Controller，可对已开机设备进行 BIOS 级远程维护。</p>
+          </a>
+          <a class="product" target="_blank" rel="noopener noreferrer" href="https://www.msi.com/Landing/EdgeXpert-MS-C931">
+            <span class="maker">MSI 微星</span><svg class="icon"><use href="#out"/></svg>
+            <div class="photo"><img class="msi-edgexpert" src="./assets/devices/msi-edgexpert.webp" alt="" width="680" height="420" loading="eager"></div>
+            <h3>EdgeXpert MS-C931</h3>
+            <p>SSD 配备均热板，加高的脚垫为多机堆叠留出通风空间。</p>
+          </a>
+          <a class="product" target="_blank" rel="noopener noreferrer" href="https://www.h3c.com/cn/pub/minisite/202606/MegaCube/megacube/">
+            <span class="maker">H3C 新华三</span><svg class="icon"><use href="#out"/></svg>
+            <div class="photo"><img class="h3c-linseer-megacube" src="./assets/devices/h3c-linseer-megacube.webp" alt="" width="680" height="420" loading="eager"></div>
+            <h3>LinSeer MegaCube</h3>
+            <p>铝合金机身采用一体压铸工艺，前置蜂窝进风格栅，接口集中在背面。</p>
+          </a>
+        </div>
+        <p class="note">点击机型可前往厂商官网查看详细规格。存储容量、配件与服务因地区和版本而异。</p>
+      </div>
+    </section>
+
+    <section class="section bordered" id="dual" aria-labelledby="dual-heading">
+      <div class="wrap plan">
+        <div class="details">
+          <p class="overline">Dual node</p>
+          <h2 id="dual-heading"><em>2 ×</em> GB10 双机互联</h2>
+          <p class="desc">当模型放不进单台主机时，可用一根 QSFP 线缆直连两台 GB10 的 ConnectX-7 网卡，无需额外交换机。vLLM 将模型分片加载到两台主机，推理时通过最高 200 Gb/s 的链路交换数据。</p>
+          <dl class="capacity">
+            <div><dt>节点内存合计</dt><dd>256 <span>GB</span></dd></div>
+            <div><dt>Arm CPU 合计</dt><dd>40 <span>核</span></dd></div>
+            <div><dt>高速互联</dt><dd>200 <span>Gb/s</span></dd></div>
+          </dl>
+          <div class="test">
+            <h3>办公智能体实测 <span>DeepSeek-V4-Flash</span></h3>
+            <p>1Panel 将双机推理服务接入 WorkBuddy，连续两周处理会议纪要、邮件和方案撰写等任务。两路并发时，总输出吞吐超过 <strong>60 tok/s</strong>。</p>
+          </div>
+          <a class="more" href="https://1panel.cn/blog/dual-gb10-deepseek-v4-flash-benchmark.html" target="_blank" rel="noopener noreferrer">查看双机实测报告<svg class="icon"><use href="#out"/></svg></a>
+        </div>
+        <div class="visual">
+          <div class="switch" role="group" aria-label="双机视图">
+            <button aria-pressed="true" data-panel="topology">组网拓扑</button>
+            <button aria-pressed="false" data-panel="photos">整机实拍</button>
+          </div>
+          <figure class="topology">
+            <div class="drawing two" role="img" aria-label="两台各有 128 GB 内存的 GB10 通过 200 Gb/s 的 QSFP 线缆直连">
+              <div class="node"><i></i>GB10 · 01</div>
+              <div class="wire"><span>200 Gb/s</span></div>
+              <div class="node"><i></i>GB10 · 02</div>
+            </div>
+            <figcaption>ConnectX-7 点对点直连 &nbsp; / &nbsp; 2 × 128 GB</figcaption>
+          </figure>
+          <figure class="photos" hidden>
+            <div class="dual-views">
+              <img src="./assets/images/1p-ai-appliance-dual-gb10.webp" width="664" height="544" alt="双机一体机正面" loading="lazy">
+              <svg viewBox="152 0 594 574" role="img" aria-label="双机一体机背面短线直连">
+                <defs>
+                  <clipPath id="dual-rear">
+                    <path clip-rule="evenodd" d="
+                      M156 219 Q155 204 168 193 L361 11 Q369 3 379 4 L716 41
+                      Q741 45 741 70 L732 325 Q731 338 722 348 L571 557
+                      Q564 571 548 569 L242 516 Q208 541 191 543 Q166 545 203 509
+                      L190 505 Q170 501 167 476 Z
+                      M213 510 Q182 535 188 536 Q198 538 230 513 Z"/>
+                  </clipPath>
+                </defs>
+                <image href="./assets/images/1p-gb10-dual-back.webp" width="878" height="693" clip-path="url(#dual-rear)"/>
+              </svg>
+            </div>
+            <figcaption>1Panel AI 一体机 · 双 GB10 版正面与背面</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section bordered" id="cluster" aria-labelledby="cluster-heading">
+      <div class="wrap plan">
+        <div class="details">
+          <p class="overline">Four-node cluster</p>
+          <h2 id="cluster-heading"><em>4 ×</em> GB10 四机集群</h2>
+          <p class="desc">四台 FusionXpark 接入同一台 400G 级交换机，组成星形 RDMA 网络。单节点互联速率最高 200 Gb/s。vLLM 将主要权重分布到四个节点，部分查表数据存入 NVMe，给长上下文推理留出内存。</p>
+          <dl class="capacity">
+            <div><dt>节点内存合计</dt><dd>512 <span>GB</span></dd></div>
+            <div><dt>Arm CPU 合计</dt><dd>80 <span>核</span></dd></div>
+            <div><dt>NVMe 合计</dt><dd>8 <span>TB</span></dd></div>
+          </dl>
+          <div class="test">
+            <h3>AI 编程实测 <span>DeepSeek-V4.1-Flash-1017</span></h3>
+            <p>1Panel 测试采用 6 路并发，每路输入 84,000、输出 1,024 个 Token，前缀缓存命中率 90%。平均首字延时 <strong>4.72 秒</strong>，总输出吞吐 <strong>211.78 tok/s</strong>。</p>
+          </div>
+          <div class="links">
+            <a class="more" href="https://1panel.cn/blog/1panel-ai-appliance-plan4-benchmark.html" target="_blank" rel="noopener noreferrer">查看四机实测报告<svg class="icon"><use href="#out"/></svg></a>
+            <a class="more" href="https://www.bilibili.com/video/BV1Xyypz2EaR/" target="_blank" rel="noopener noreferrer">观看实测视频<svg class="icon"><use href="#out"/></svg></a>
+          </div>
+        </div>
+        <div class="visual">
+          <div class="switch" role="group" aria-label="四机视图">
+            <button aria-pressed="true" data-panel="topology">组网拓扑</button>
+            <button aria-pressed="false" data-panel="photos">机柜实拍</button>
+          </div>
+          <figure class="topology">
+            <div class="drawing four" role="img" aria-label="四台各有 128 GB 内存的 GB10 独立连接至一台 400G 级交换机">
+              <div class="hub"><span></span>400G 交换机</div>
+              <svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true">
+                <path id="lines" d="M182 0V12Q182 21 173 21H60Q50 21 50 31V70M194 0V33Q194 41 185 41H160Q150 41 150 51V70M206 0V33Q206 41 215 41H240Q250 41 250 51V70M218 0V12Q218 21 227 21H340Q350 21 350 31V70"/>
+                <use href="#lines"/>
+              </svg>
+              <div class="row">
+                <div class="node"><i></i>GB10 · 01</div>
+                <div class="node"><i></i>GB10 · 02</div>
+                <div class="node"><i></i>GB10 · 03</div>
+                <div class="node"><i></i>GB10 · 04</div>
+              </div>
+            </div>
+            <figcaption>RDMA 星形组网 &nbsp; / &nbsp; 4 × 128 GB</figcaption>
+          </figure>
+          <figure class="photos" hidden>
+            <div>
+              <svg viewBox="0 0 2506 2788" role="img" aria-label="1Panel 6U 机柜中安装四台 FusionXpark 和交换机">
+                <defs>
+                  <clipPath id="cluster-rack">
+                    <path clip-rule="evenodd" d="
+                      M40 246 L451 201 V159 Q455 88 518 92 L839 128 Q866 129 893 154
+                      L1424 90 L1653 114 V64 Q1653 7 1707 6 L1993 34 Q2049 41 2050 104
+                      V159 L2417 202 L2420 240 Q2456 260 2428 301 Q2452 348 2443 389
+                      Q2434 405 2418 380 L2407 1807 Q2452 1810 2417 1867
+                      Q2455 1919 2401 1926 L2343 1952 V1981 Q2384 1987 2336 2092
+                      L2321 2165 Q2297 2262 2187 2212 Q2166 2191 2165 2144
+                      L2126 2129 L2129 2096 L2108 2081 Q2105 2060 2145 2071 L2159 2040
+                      L1356 2431 L1351 2473 Q1386 2483 1334 2660
+                      Q1298 2840 1157 2742 Q1142 2721 1143 2673 L1104 2653
+                      L1104 2603 L1075 2593 L1108 2570 L1108 2532 L1068 2521
+                      Q1059 2482 1144 2468 L330 2193 Q328 2229 308 2261
+                      L316 2310 L278 2317 Q234 2445 113 2378 Q87 2354 93 2282
+                      L72 2274 L58 2308 L36 2307 L43 2262 L10 2250 L12 2234
+                      L48 2235 L91 2206 L98 2183 L35 2180 Q25 2157 103 2170 L107 2182
+                      L160 2148 L160 2133 L39 2090 L34 310 Z
+                      M484 198 L486 152 Q493 119 521 124 L850 161 Z
+                      M1681 118 V65 Q1681 27 1711 29 L1987 55 Q2024 61 2021 100 V156 Z
+                      M384 2100 L422 2060 L478 2079 L430 2117 Z
+                      M465 2127 L507 2089 L572 2111 L523 2146 Z
+                      M582 2166 L630 2127 L704 2152 L650 2186 Z
+                      M722 2171 L730 2160 L805 2186 L794 2193 Z
+                      M865 2216 L873 2206 L942 2228 L931 2238 Z
+                      M969 2251 L978 2239 L1039 2259 L1028 2271 Z"/>
+                  </clipPath>
+                </defs>
+                <image href="./assets/images/product-4x-gb10.webp" width="2506" height="2788" clip-path="url(#cluster-rack)"/>
+              </svg>
+            </div>
+            <figcaption>1Panel AI 一体机 · 10 英寸 6U 四机集群机柜</figcaption>
+          </figure>
+        </div>
+      </div>
+      <p class="wrap note caveat">两套方案均按每台 128 GB 计算。各节点拥有独立内存，需要分布式推理框架协同使用。两组实测采用不同模型和负载，吞吐数据不宜直接比较。<a href="https://build.nvidia.com/spark/connect-multiple-sparks/cable-devices" target="_blank" rel="noopener noreferrer">查阅 NVIDIA 布线指南 ↗</a></p>
+    </section>
+
+    <section id="community" class="contact bordered" aria-labelledby="contact-heading">
+      <svg class="signal" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="trace">
+            <stop stop-color="#adf541" stop-opacity="0"/>
+            <stop offset=".45" stop-color="#adf541" stop-opacity=".76"/>
+            <stop offset=".72" stop-color="#adf541" stop-opacity=".18"/>
+            <stop offset="1" stop-color="#adf541" stop-opacity=".7"/>
+          </linearGradient>
+          <path id="strand" d="M-30 265 C175 286 291 4 510 138 S831 215 1060 15" fill="none" stroke="url(#trace)" stroke-width=".9"/>
+          <g id="ribbon">
+            <use href="#strand" transform="rotate(0.0 185 145)"/>
+            <use href="#strand" transform="rotate(0.6 185 145)"/>
+            <use href="#strand" transform="rotate(1.2 185 145)"/>
+            <use href="#strand" transform="rotate(1.8 185 145)"/>
+            <use href="#strand" transform="rotate(2.4 185 145)"/>
+          </g>
+        </defs>
+        <g transform="translate(0 8)">
+          <use href="#ribbon" transform="rotate(-9 185 145)"/>
+          <use href="#ribbon" transform="rotate(-6 185 145)"/>
+          <use href="#ribbon" transform="rotate(-3 185 145)"/>
+          <use href="#ribbon" transform="rotate(0 185 145)"/>
+          <use href="#ribbon" transform="rotate(3 185 145)"/>
+          <use href="#ribbon" transform="rotate(6 185 145)"/>
+        </g>
+      </svg>
+      <div class="wrap">
+        <div class="contact-copy">
+          <p class="overline">Contact</p>
+          <h2 id="contact-heading">咨询 GB10 选型与部署</h2>
+          <p class="desc">提供模型名称、上下文长度和并发数，<span>获取配置建议与报价。</span></p>
+        </div>
+        <button data-contact aria-haspopup="dialog" class="qr" aria-label="微信扫码咨询，点击放大二维码">
+          <img width="134" height="135" src="./assets/images/wecom-qrcode.png" alt="1Panel GB10 方案微信咨询二维码">
+          <span><svg class="icon" aria-hidden="true"><use href="#wechat"/></svg>微信扫码咨询</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bordered">
+    <div class="wrap">
+      <div class="footer-main">
+        <div class="footer-intro">
+          <a class="brand" href="#home" aria-label="GB10.club 首页"><img src="./assets/mark.svg" width="30" height="32" alt="">GB10<span>.club</span></a>
+          <p>面向开发者与团队的 GB10 桌面超算指南，涵盖硬件选型、多机组网与推理实测。</p>
+        </div>
+        <div class="footer-nav" role="navigation" aria-label="底部导航">
+          <div class="footer-group">
+            <h2>选型与组网</h2>
+            <a href="#specs">硬件参数</a>
+            <a href="#products">产品图鉴</a>
+            <a href="#dual">双机互联</a>
+            <a href="#cluster">四机集群</a>
+          </div>
+          <div class="footer-group">
+            <h2>性能实测</h2>
+            <a href="https://1panel.cn/blog/1panel-ai-appliance-plan1-benchmark.html" target="_blank" rel="noopener noreferrer">单机实测报告<svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+            <a href="https://1panel.cn/blog/dual-gb10-deepseek-v4-flash-benchmark.html" target="_blank" rel="noopener noreferrer">双机实测报告<svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+            <a href="https://1panel.cn/blog/1panel-ai-appliance-plan4-benchmark.html" target="_blank" rel="noopener noreferrer">四机实测报告<svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+            <a href="https://www.bilibili.com/video/BV1Xyypz2EaR/" target="_blank" rel="noopener noreferrer">四机实测视频<svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+          </div>
+          <div class="footer-group">
+            <h2>资源与咨询</h2>
+            <a href="https://docs.nvidia.com/dgx/dgx-spark/hardware.html" target="_blank" rel="noopener noreferrer">NVIDIA 硬件手册<svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+            <a href="https://1panel.cn/1panel-for-gb10.html" target="_blank" rel="noopener noreferrer">1Panel for GB10<svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+            <a href="https://1panel.cn/ai-appliance.html" target="_blank" rel="noopener noreferrer">1Panel AI 一体机<svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+            <button data-contact aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#wechat"/></svg>微信咨询</button>
+          </div>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <p>© 2026 GB10.club<span>本站为独立中文指南，非 NVIDIA 官方网站</span></p>
+        <a class="to-top" href="#home">回到顶部<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <dialog id="contact" aria-labelledby="contact-title">
+    <form method="dialog"><button autofocus class="round" aria-label="关闭"><svg class="icon"><use href="#close"/></svg></button></form>
+    <h2 id="contact-title">微信扫码咨询</h2>
+    <p>添加 1Panel 顾问，了解 GB10 配置与报价</p>
+    <img src="./assets/images/wecom-qrcode.png" alt="微信扫码添加 1Panel 顾问">
+    <a href="./assets/images/wecom-qrcode.png" download="GB10-微信咨询.png">保存二维码</a>
+  </dialog>
+</body>
+</html>
