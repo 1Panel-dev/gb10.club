@@ -898,6 +898,7 @@ em {
 .test strong {
   color: var(--ink);
   font-weight: 600;
+  white-space: nowrap;
 }
 .links {
   flex-wrap: wrap;
