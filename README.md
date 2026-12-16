@@ -15,7 +15,7 @@
 - [NVIDIA DGX Spark 硬件手册](https://docs.nvidia.com/dgx/dgx-spark/hardware.html) 和 [产品规格](https://www.nvidia.com/en-us/products/workstations/dgx-spark/) 提供 128 GB 版本的硬件参数。厂商产品卡片直接链接至各自官网。
 - [NVIDIA 多节点布线指南](https://build.nvidia.com/spark/connect-multiple-sparks/cable-devices) 提供组网说明。
 - [1Panel 双机报告](https://1panel.cn/blog/dual-gb10-deepseek-v4-flash-benchmark.html) 记录了 WorkBuddy 办公环境的两周验证。
-- [1Panel 四机报告](https://1panel.cn/blog/1panel-ai-appliance-plan4-benchmark.html) 提供 AI 编程 84K 输入、90% 前缀缓存命中和 6 路并发下的数据。两组负载各自独立，页面仅引用报告结果。
+- 四机组网与部署步骤参见 [1Panel 四机部署方案](https://1panel.cn/blog/1panel-ai-appliance-plan4-benchmark.html)。页面中的 AI 编程实测数据来自 DeepSeek-V4.1-Flash 的 10 路并发复测，每个请求输入 84K Token、输出 1K Token，缓存命中率为 90%。
 
 ## 素材来源
 
